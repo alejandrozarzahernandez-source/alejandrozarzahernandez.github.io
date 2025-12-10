@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda del Huerto</title>
+
+    <!-- FAVICON -->
+    <link rel="icon" type="image/png" href="Fotis.jpg">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-image: url("Foto.jpg");
+            background-size: cover;
+            background-attachment: fixed;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.92);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #5b0016;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+            border-radius: 5px;
+            border: 1px solid #aaa;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .vino { background-color: #5b0016; }
+        .beige { background-color: #d9c7b8; color: #000; }
+        .gris { background-color: #6e6e6e; }
+
+        .tarea {
+            background: #f3f3f3;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .completada {
+            background: #c8e6c9;
+            text-decoration: line-through;
+        }
+
+        .tituloLista {
+            color: #5b0016;
+            font-size: 20px;
+            margin-top: 30px;
+            border-bottom: 2px solid #5b0016;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Agenda del Huerto CBtis 14</h1>
+
+    <h2>Agregar actividad futura</h2>
+
+    <label>Fecha programada:</label>
+    <input type="date" id="fecha" required>
+
+    <label>Actividad:</label>
+    <select id="actividad" required>
+        <option value="">Seleccione...</option>
+        <option value="Siembra">Siembra</option>
+        <option value="Cosecha">Cosecha</option>
+        <option value="Riego">Riego</option>
+        <option value="Limpieza">Limpieza</option> <!-- NUEVO -->
+    </select>
+
+    <label>Descripción detallada:</label>
+    <textarea id="descripcion" rows="4" required></textarea>
+
+    <button class="vino" onclick="agregarTarea()">Agregar tarea</button>
+
+    <h2 class="tituloLista">Tareas Pendientes</h2>
+    <div id="pendientes"></div>
+
+    <h2 class="tituloLista">Tareas Completadas</h2>
+    <div id="completadas"></div>
+</div>
+
+<script>
+    let tareas = JSON.parse(localStorage.getItem("tareasHuerto")) || [];
+
+    const hoy = new Date().toISOString().split("T")[0];
+    document.getElementById("fecha").setAttribute("min", hoy);
+
+    function guardar() {
+        localStorage.setItem("tareasHuerto", JSON.stringify(tareas));
+    }
+
+    function agregarTarea() {
+        const fecha = document.getElementById("fecha").value;
+        const actividad = document.getElementById("actividad").value;
+        const descripcion = document.getElementById("descripcion").value;
+
+        if (!fecha || !actividad || !descripcion) {
+            alert("Debes llenar todos los campos.");
+            return;
+        }
+
+        const nueva = {
+            id: Date.now(),
+            fecha,
+            actividad,
+            descripcion,
+            completada: false
+        };
+
+        tareas.push(nueva);
+        guardar();
+        mostrarTareas();
+
+        document.getElementById("fecha").value = "";
+        document.getElementById("actividad").value = "";
+        document.getElementById("descripcion").value = "";
+    }
+
+    function completarTarea(id) {
+        tareas = tareas.map(t => {
+            if (t.id === id) t.completada = true;
+            return t;
+        });
+
+        guardar();
+        mostrarTareas();
+    }
+
+    function eliminarTarea(id) {
+        tareas = tareas.filter(t => t.id !== id);
+        guardar();
+        mostrarTareas();
+    }
+
+    function mostrarTareas() {
+        const pendientesDiv = document.getElementById("pendientes");
+        const completadasDiv = document.getElementById("completadas");
+
+        pendientesDiv.innerHTML = "";
+        completadasDiv.innerHTML = "";
+
+        tareas.forEach(t => {
+            const div = document.createElement("div");
+            div.className = "tarea " + (t.completada ? "completada" : "");
+
+            div.innerHTML = `
+                <strong>Actividad:</strong> ${t.actividad}<br>
+                <strong>Fecha:</strong> ${t.fecha}<br>
+                <strong>Descripción:</strong> ${t.descripcion}<br><br>
+            `;
+
+            if (!t.completada) {
+                const btn = document.createElement("button");
+                btn.textContent = "Marcar como completada";
+                btn.className = "gris";
+                btn.onclick = () => completarTarea(t.id);
+                div.appendChild(btn);
+
+                pendientesDiv.appendChild(div);
+
+            } else {
+                const btnEliminar = document.createElement("button");
+                btnEliminar.textContent = "Eliminar";
+                btnEliminar.className = "vino";
+                btnEliminar.onclick = () => eliminarTarea(t.id);
+                div.appendChild(btnEliminar);
+
+                completadasDiv.appendChild(div);
+            }
+        });
+    }
+
+    mostrarTareas();
+</script>
+
+</body>
+</html>
